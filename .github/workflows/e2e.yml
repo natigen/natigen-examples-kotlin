@@ -1,0 +1,58 @@
+# Generated from ci/workflows.cue by ci/generate.sh. Do not edit.
+name: E2E
+"on":
+  pull_request: {}
+  workflow_dispatch: {}
+permissions:
+  contents: read
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  workflows:
+    name: Generated workflows are up to date
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - name: Regenerate and check for drift
+        run: mise run check-ci
+  macos-e2e:
+    name: natigen to native executable (macOS arm64)
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - uses: actions/cache@v6
+        with:
+          path: |-
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-${{ runner.arch }}-gradle-${{ hashFiles('mise.toml', 'examples/kmp-uptime/**/*.gradle.kts', 'examples/kmp-uptime/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-gradle-
+      - name: End-to-end test
+        run: mise run e2e -- --cross
+  linux-stub:
+    name: Linux stub executable
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: jdx/mise-action@v5
+      - uses: actions/cache@v6
+        with:
+          path: |-
+            ~/.konan
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-${{ runner.arch }}-gradle-${{ hashFiles('mise.toml', 'examples/kmp-uptime/**/*.gradle.kts', 'examples/kmp-uptime/gradle/wrapper/gradle-wrapper.properties') }}
+          restore-keys: ${{ runner.os }}-${{ runner.arch }}-gradle-
+      - name: Build and run the linuxX64 stub
+        working-directory: examples/kmp-uptime
+        run: |-
+          ./gradlew --console=plain :linkDebugExecutableLinuxX64
+          output=$(build/bin/linuxX64/debugExecutable/kmp-uptime.kexe)
+          echo "$output"
+          test "$output" = "not supported on this platform"
