@@ -1,0 +1,22 @@
+# Sample natigen configuration for the macOS bindings used by this example.
+#
+# Modeled on the shared natigen request schema (natigen-cli, schema/request.schema.json,
+# contract_version 1). natigen-cli adds contract_version and base_dir itself, so they are not
+# written here. This file is documentation: natigen 0.1.0, the binary that generates the checked-in
+# .def, takes only command-line flags and does not read it. scripts/generate_def.py runs the
+# equivalent command:
+#   natigen <sdk>/usr/include/mach/mach_time.h --language=c --target=arm64-apple-macos \
+#     --compiler-opt=-isysroot --compiler-opt=<sdk> --package=dev.natigen.examples.machtime \
+#     -o src/nativeInterop/cinterop/machtime.def
+name: machtime
+output: ../src/nativeInterop/cinterop
+platforms:
+  macos:
+    driver: c
+    headers:
+      - mach/mach_time.h
+    # Omit sysroot to use `xcrun --sdk macosx --show-sdk-path`.
+    compiler_options: []
+    include:
+      functions: [mach_continuous_time, mach_timebase_info]
+      structs: [mach_timebase_info]
